@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>AI 경제 뉴스 브리핑 센터</title>
+    <style>
+        /* 디자인: 깔끔한 경제지 느낌 */
+        body { font-family: 'Malgun Gothic', sans-serif; background-color: #f5f7f9; padding: 20px; line-height: 1.6; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.08); }
+        h1 { color: #1a73e8; text-align: center; font-size: 2rem; border-bottom: 3px solid #1a73e8; padding-bottom: 15px; }
+        .news-card { border-bottom: 1px solid #eee; padding: 20px 0; }
+        .news-card:last-child { border-bottom: none; }
+        .news-title { color: #202124; font-size: 1.2rem; font-weight: bold; text-decoration: none; display: block; margin-bottom: 10px; }
+        .news-title:hover { color: #1a73e8; }
+        mark { background: #fff200; font-weight: bold; padding: 2px 4px; border-radius: 3px; }
+        .loading { text-align: center; font-weight: bold; color: #666; padding: 50px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 AI 경제 뉴스 브리핑</h1>
+        <div id="news-list" class="loading">🚀 뉴스를 분석하고 번역하는 중입니다... (약 5초 소요)</div>
+    </div>
+
+    <script>
+        // 우리가 쓰던 API 키와 강조할 키워드들입니다.
+        const API_KEY = 'a548ef3c90724c5da08a2786ab00748e';
+        const keywords = ["나스닥", "삼성", "금리", "폭등", "AI", "환율", "반도체", "증시"];
+
+        async function fetchNews() {
+            // 보안 문제를 피하기 위해 안정적인 구글 뉴스 소스를 활용합니다.
+            const rssUrl = 'https://news.google.com/rss/search?q=economy&hl=en&gl=US&ceid=US:en';
+            const finalUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
+
+            try {
+                const response = await fetch(finalUrl);
+                const data = await response.json();
+                const listDiv = document.getElementById('news-list');
+                listDiv.innerHTML = ''; // 로딩 메시지 삭제
+
+                // 뉴스 10개만 가져와서 번역하기
+                for (let i = 0; i < 10; i++) {
+                    const item = data.items[i];
+                    const card = document.createElement('div');
+                    card.className = 'news-card';
+
+                    // 영어를 한국어로 실시간 번역
+                    const tUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q=${encodeURIComponent(item.title)}`;
+                    
+                    const tRes = await fetch(tUrl);
+                    const tData = await tRes.json();
+                    let koTitle = tData[0][0][0];
+
+                    // 키워드 강조 (노란색 마킹)
+                    keywords.forEach(word => {
+                        if (koTitle.includes(word)) {
+                            koTitle = koTitle.split(word).join(`<mark>${word}</mark>`);
+                        }
+                    });
+
+                    card.innerHTML = `
+                        <a href="${item.link}" target="_blank" class="news-title">📌 ${koTitle}</a>
+                        <p style="color:#777; font-size:0.9rem;">작성일: ${item.pubDate}</p>
+                    `;
+                    listDiv.appendChild(card);
+                }
+            } catch (error) {
+                document.getElementById('news-list').innerHTML = "❌ 뉴스를 불러오는 데 실패했습니다. 다시 시도해 주세요.";
+            }
+        }
+
+        fetchNews();
+    </script>
+</body>
+</html>
